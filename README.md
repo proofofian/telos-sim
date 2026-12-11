@@ -82,7 +82,7 @@ python -m telos weak
 python -m telos plot                 # needs matplotlib
 ```
 
-Needs Python 3.9 or later and NumPy.
+Needs Python 3.10 or later and NumPy.
 
 ## Background
 
