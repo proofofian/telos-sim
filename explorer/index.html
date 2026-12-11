@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>telos-sim explorer: does the future pull on capital?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24172b;--line:#3a2a44;--ink:#ffffff;--soft:#d9cfe2;--mute:#b3a6c2;--rose:#ff8fa3;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero h1{font-size:clamp(34px,5vw,52px);max-width:16ch}
+.hero p.lede{color:var(--soft);max-width:62ch;margin:14px 0 22px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--panel);border-radius:18px;padding:14px}
+.chart .fig{min-height:360px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.side{display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.ctl{background:var(--panel);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ctl label{font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.ctl output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--rose)}
+.stat{background:var(--panel);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(30px,4vw,40px);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:10px}.row>*{flex:1 1 0}
+.toggle{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;padding:0 12px}
+.toggle[aria-pressed=true]{border-color:var(--rose);color:var(--rose)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<section class="band hero">
+  <h1>Does the future pull on capital?</h1>
+  <p class="lede">Each line is one simulated economy: the share of capital in automated activity over 200 steps. Nothing in the model ever looks at the last step. Sort the lines by how they end, and the winners still seem steered from the start.</p>
+  <div class="stage">
+    <div class="chart">
+      <div class="fig"><canvas id="fan" aria-label="Fan of simulated histories of the machinic share of capital" role="img"></canvas></div>
+      <div class="legend"><span><i style="background:var(--rose)"></i>reaches 0.9 by the end</span><span><i style="background:var(--dusk)"></i>does not</span><span><i style="background:var(--ink);height:1px"></i>dashed: the end state</span></div>
+    </div>
+    <div class="side">
+      <div class="seg" role="group" aria-label="Regime" id="regimes"></div>
+      <div class="ctl">
+        <label for="cap">Capture: how much risen rules shield themselves <output id="capv">0.9</output></label>
+        <input id="cap" type="range" min="0" max="1" step="0.05" value="0.9">
+        <div class="row">
+          <button class="toggle" id="sort" aria-pressed="false">Sort by ending</button>
+          <button class="toggle" id="again">New seed</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="stat"><b id="reach">0%</b><span>reach the end state</span></div>
+        <div class="stat"><b id="read">-</b><span>step the ending becomes readable</span></div>
+      </div>
+      <div class="stat"><b id="cuts">-</b><span>interruptions in the first 50 steps: reached vs missed</span></div>
+    </div>
+  </div>
+  <p class="note" id="regnote"></p>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}
+.two p{color:var(--soft);max-width:60ch;margin:0 0 12px}
+.curve{background:var(--panel);border-radius:18px;padding:14px}
+.curve .fig{min-height:280px}
+</style>
+<section class="band">
+  <div class="two">
+    <div>
+      <h2>How early can you tell?</h2>
+      <p>The curve shows how well the share at each step predicts the ending. At 0.5 the past says nothing about the future; at 1.0 it gives it away.</p>
+      <p>Raise capture and the curve climbs sooner. Once the rules start bending, early luck locks in, and the ending is written into the middle of the story. That is forward causation producing a backward-looking appearance.</p>
+    </div>
+    <div class="curve"><div class="fig"><svg id="auc" role="img" aria-label="Prediction strength of the ending by step"></svg></div>
+      <div class="legend"><span><i style="background:var(--rose)"></i>current capture</span><span><i style="background:var(--dusk)"></i>capture off</span></div></div>
+  </div>
+</section>
+
+<style>
+.q{background:var(--panel);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;color:var(--soft)}
+.bar .tr{height:12px;border-radius:6px;background:#33233d;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;top:0;bottom:0;border-radius:6px}
+.bar b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(40px,6vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+</style>
+<section class="band">
+  <div class="two">
+    <div class="q">
+      <label for="eps" style="font-size:14px;color:var(--soft);display:flex;justify-content:space-between">How close to impossible the chosen future is <output id="epsv"></output></label>
+      <input id="eps" type="range" min="0" max="1" step="0.01" value="0.75">
+      <div><div class="big" id="wv">-</div><span style="font-size:13px;color:var(--mute)">weak value of a spin whose only honest answers are +1 and -1</span></div>
+      <div class="bars">
+        <div class="bar"><span>Pointer reading</span><div class="tr"><i id="pb" style="background:var(--rose);left:0"></i></div><b id="pv">-</b></div>
+        <div class="bar"><span>Runs that survive</span><div class="tr"><i id="sb" style="background:var(--dusk);left:0"></i></div><b id="sv">-</b></div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <label for="basis" style="font-size:14px;color:var(--soft);display:flex;justify-content:space-between">Which pair of futures we sort by <output id="basisv"></output></label>
+      <input id="basis" type="range" min="0" max="3.14" step="0.01" value="0.7">
+      <div class="bars">
+        <div class="bar"><span>Future A</span><div class="tr"><i id="fa" style="background:var(--rose)"></i></div><b id="fav">-</b></div>
+        <div class="bar"><span>Future B</span><div class="tr"><i id="fb" style="background:var(--rose)"></i></div><b id="fbv">-</b></div>
+        <div class="bar"><span>Weighted average</span><div class="tr"><i id="fm" style="background:var(--ink)"></i></div><b id="fmv">-</b></div>
+      </div>
+    </div>
+    <div>
+      <h2>The quantum version is just as silent</h2>
+      <p>Prepare a spin, nudge it with a very weak measurement, then keep only the runs that end in a chosen, nearly impossible state. The pointer swings to readings like 100 for a spin. That is the weak value, and it is real.</p>
+      <p>Now sort by any pair of futures instead. Each group can look wild, but weight them by how often they happen and the average lands on 0.309 every time, the ordinary expectation. The future shapes which past you select. It never changes the past.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer p{max-width:75ch;margin:0 0 8px}
+</style>
+<footer class="band">
+  <p>A toy model, not a forecast: parameters are chosen to give a mix of endings, not fitted to any economy. Built on Ian Staley's admissibility framework for final-state constraints and self-optimizing capital. Source: the telos-sim repository, MIT license.</p>
+  <p>Regimes: external sets goals and rules from outside; endogenous lets capital set its own targets inside fixed rules; self-modifying lets it raise the rules too, with occasional interruptions that grow rarer the more the rules have risen.</p>
+</footer>
+
+<script>
+{
+const P={T:200,a0:.15,c0:.5,delta:.01,kappa:.05,sigma:.06,eta:1,lam:1.5,ema:.9,rho:.2,pInt:.06,lo:.1,hi:.35,floor:.3,term:.9};
+const M=700;
+const NOTES={external:'External: goals and rules come from outside. Capital reaches the 0.5 ceiling slowly, and no history ever gets past it.',
+endogenous:'Endogenous: capital sets its own targets and gets to the ceiling about three times faster, but the rules still hold at 0.5.',
+self_mod:'Self-modifying: the ceiling itself moves. Only here can any history reach the end state.'};
+const st={regime:'self_mod',capture:.9,sorted:false,seed:1};
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function sim(regime,capture,seed){
+  const r=rng(seed),T=P.T,A=new Float32Array(M*(T+1)),K=new Uint8Array(M);
+  for(let i=0;i<M;i++){
+    let a=P.a0,c=P.c0,b=P.delta+P.kappa*P.a0,k=0;A[i*(T+1)]=a;
+    for(let t=0;t<T;t++){
+      const n=gauss(r),u=r(),sz=P.lo+(P.hi-P.lo)*r();
+      const adv=P.delta+P.kappa*a+P.sigma*n;let eta=P.eta;
+      if(regime!=='external'){const lead=Math.min(3,Math.max(0,(adv-b)/P.sigma));eta=P.eta*(1+P.lam*lead);b=P.ema*b+(1-P.ema)*adv}
+      let an=a+eta*a*(1-a)*adv,cn=c;
+      if(regime==='self_mod'){
+        if(a>=c-.02)cn=c+P.rho*Math.max(adv,0);
+        const raised=Math.min(1,Math.max(0,(c-P.c0)/(1-P.c0)));
+        if(u<P.pInt*(1-capture*raised)){cn=Math.max(P.floor,cn-sz);if(t<50)k++}
+        cn=Math.min(cn,1)}
+      a=Math.min(Math.max(Math.min(an,cn),1e-6),1);c=cn;A[i*(T+1)+t+1]=a}
+    K[i]=k}
+  return{A,K}}
+function auc(sc,lab){const idx=sc.map((s,i)=>i).sort((x,y)=>sc[x]-sc[y]);const rk=new Array(sc.length);let i=0;
+  while(i<idx.length){let j=i;while(j+1<idx.length&&sc[idx[j+1]]===sc[idx[i]])j++;for(let q=i;q<=j;q++)rk[idx[q]]=(i+j)/2+1;i=j+1}
+  let n1=0,s=0;lab.forEach((l,q)=>{if(l){n1++;s+=rk[q]}});const n0=lab.length-n1;if(!n1||!n0)return null;return(s-n1*(n1+1)/2)/(n1*n0)}
+function curve(h){const T=P.T,F=[];for(let i=0;i<M;i++)F.push(h.A[i*(T+1)+T]>=P.term);const pts=[];
+  for(let t=0;t<=T;t+=5){const sc=[];for(let i=0;i<M;i++)sc.push(h.A[i*(T+1)+t]);pts.push([t,auc(sc,F)])}return{F,pts}}
+const fan=document.getElementById('fan'),svg=document.getElementById('auc');
+let cur=null,base=null;
+function drawFan(){const W=fan.clientWidth,H=fan.clientHeight,d=devicePixelRatio||1;fan.width=W*d;fan.height=H*d;const g=fan.getContext('2d');g.scale(d,d);
+  const T=P.T,pl=34,pb=24,pt=8,x=t=>pl+(W-pl-8)*t/T,y=v=>pt+(H-pt-pb)*(1-v);
+  g.clearRect(0,0,W,H);g.font='12px Inter,sans-serif';g.fillStyle='#b3a6c2';g.strokeStyle='#3a2a44';g.lineWidth=1;
+  for(const v of[0,.25,.5,.75,1]){g.beginPath();g.moveTo(pl,y(v));g.lineTo(W-8,y(v));g.stroke();g.fillText(v.toFixed(2).replace(/0$/,''),2,y(v)+4)}
+  g.fillText('step 0',pl,H-6);g.textAlign='right';g.fillText('200',W-8,H-6);g.textAlign='left';
+  const F=cur.F,order=[...Array(M).keys()];
+  if(st.sorted)order.sort((p,q)=>F[p]-F[q]);
+  const show=Math.min(M,W<520?260:420);
+  for(let n=0;n<show;n++){const i=order[st.sorted?Math.floor(n*M/show):n];
+    g.strokeStyle=F[i]?'rgba(255,143,163,.38)':'rgba(143,122,168,.32)';g.lineWidth=.8;g.beginPath();
+    for(let t=0;t<=T;t+=2){const v=cur.h.A[i*(T+1)+t];t?g.lineTo(x(t),y(v)):g.moveTo(x(t),y(v))}g.stroke()}
+  if(st.sorted){for(const [want,col] of[[true,'#ff8fa3'],[false,'#cbbcdc']]){let n=0;const m=new Float64Array(T+1);
+      for(let i=0;i<M;i++)if(F[i]===want){n++;for(let t=0;t<=T;t++)m[t]+=cur.h.A[i*(T+1)+t]}
+      if(!n)continue;g.strokeStyle=col;g.lineWidth=3;g.beginPath();for(let t=0;t<=T;t++){const v=m[t]/n;t?g.lineTo(x(t),y(v)):g.moveTo(x(t),y(v))}g.stroke()}}
+  g.setLineDash([6,5]);g.strokeStyle='#ffffff';g.lineWidth=1.2;g.beginPath();g.moveTo(pl,y(P.term));g.lineTo(W-8,y(P.term));g.stroke();g.setLineDash([])}
+function drawAuc(){const W=svg.clientWidth,H=svg.clientHeight,pl=34,pb=24,pt=10,x=t=>pl+(W-pl-10)*t/P.T,y=v=>pt+(H-pt-pb)*(1-(v-.45)/.57);
+  const path=(pts)=>pts.filter(p=>p[1]!=null).map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
+  let s='';for(const v of[.5,.6,.7,.8,.9,1]){s+=`<line x1="${pl}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#3a2a44" ${v===.8?'stroke-dasharray="5 4" stroke="#8f7aa8"':''}/><text x="2" y="${y(v)+4}" fill="#b3a6c2" font-size="12">${v.toFixed(1)}</text>`}
+  s+=`<text x="${pl}" y="${H-6}" fill="#b3a6c2" font-size="12">step 0</text><text x="${W-10}" y="${H-6}" fill="#b3a6c2" font-size="12" text-anchor="end">200</text>`;
+  if(base)s+=`<path d="${path(base.pts)}" fill="none" stroke="#8f7aa8" stroke-width="2.5"/>`;
+  if(cur.pts.some(p=>p[1]!=null))s+=`<path d="${path(cur.pts)}" fill="none" stroke="#ff8fa3" stroke-width="2.5"/>`;
+  else s+=`<text x="${W/2}" y="${H/2}" fill="#d9cfe2" font-size="14" text-anchor="middle">No history reaches the end state, so there is nothing to predict</text>`;
+  svg.innerHTML=s}
+function run(){const h=sim(st.regime,st.capture,st.seed);const c=curve(h);cur={h,F:c.F,pts:c.pts};
+  base=st.regime==='self_mod'?curve(sim('self_mod',0,st.seed)):null;
+  const n=c.F.filter(Boolean).length;document.getElementById('reach').textContent=Math.round(100*n/M)+'%';
+  const rd=c.pts.find(p=>p[1]!=null&&p[1]>=.8);document.getElementById('read').textContent=n&&n<M&&rd?rd[0]:'-';
+  if(st.regime==='self_mod'&&n&&n<M){let a=0,b=0;for(let i=0;i<M;i++)c.F[i]?a+=h.K[i]:b+=h.K[i];
+    document.getElementById('cuts').textContent=(a/n).toFixed(1)+' vs '+(b/(M-n)).toFixed(1)}else document.getElementById('cuts').textContent='-';
+  document.getElementById('regnote').textContent=NOTES[st.regime];
+  document.getElementById('cap').disabled=st.regime!=='self_mod';
+  drawFan();drawAuc()}
+const regs=document.getElementById('regimes');
+regs.innerHTML=[['external','External'],['endogenous','Endogenous'],['self_mod','Self-modifying']].map(([id,l])=>`<button data-r="${id}" aria-pressed="${id===st.regime}">${l}</button>`).join('');
+regs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.regime=b.dataset.r;regs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));run()});
+const cap=document.getElementById('cap');cap.addEventListener('input',()=>{st.capture=+cap.value;document.getElementById('capv').textContent=(+cap.value).toFixed(2);run()});
+const sb=document.getElementById('sort');sb.addEventListener('click',()=>{st.sorted=!st.sorted;sb.setAttribute('aria-pressed',st.sorted);sb.textContent=st.sorted?'Show unsorted':'Sort by ending';drawFan()});
+document.getElementById('again').addEventListener('click',()=>{st.seed=(st.seed*48271+7)%2147483647;run()});
+const ro=new ResizeObserver(()=>{if(cur){drawFan();drawAuc()}});ro.observe(fan);ro.observe(svg);
+run();
+
+/* Quantum toy: spin-1/2, sz, Gaussian pointer of width 1 */
+const qb=t=>[Math.cos(t),Math.sin(t)];
+function pointer(psi,phi,g){const N=1601,span=Math.abs(g)+10,dx=2*span/(N-1);let p=0,m=0;
+  for(let j=0;j<N;j++){const x=-span+j*dx,G=mu=>Math.pow(2*Math.PI,-.25)*Math.exp(-(x-mu)*(x-mu)/4);
+    let amp;if(phi){amp=phi[0]*psi[0]*G(g)+phi[1]*psi[1]*G(-g);amp*=amp}else amp=psi[0]*psi[0]*G(g)**2+psi[1]*psi[1]*G(-g)**2;
+    p+=amp*dx;m+=x*amp*dx}return[p,m/p]}
+function quantum(){const e=+document.getElementById('eps').value,eps=.3*Math.pow(.01/.3,e);
+  document.getElementById('epsv').textContent=eps.toFixed(3)+' rad';
+  const psi=qb(Math.PI/4),phi=qb(-Math.PI/4+eps),wv=Math.cos(eps)/Math.sin(eps);
+  const g=.001,[pp,pm]=pointer(psi,phi,g);
+  document.getElementById('wv').textContent=wv.toFixed(1);
+  document.getElementById('pv').textContent=(pm/g).toFixed(1);
+  document.getElementById('pb').style.width=Math.min(100,100*Math.log10(1+pm/g)/2.05)+'%';
+  document.getElementById('sv').textContent=pp<.001?(pp*100).toFixed(3)+'%':(pp*100).toFixed(1)+'%';
+  document.getElementById('sb').style.width=Math.max(1,100*(1+Math.log10(pp)/4))+'%';
+  const b=+document.getElementById('basis').value;document.getElementById('basisv').textContent=b.toFixed(2)+' rad';
+  const p2=qb(Math.PI/5),g2=.05,A=pointer(p2,qb(b),g2),B=pointer(p2,qb(b+Math.PI/2),g2),avg=(A[0]*A[1]+B[0]*B[1])/(A[0]+B[0]);
+  const place=(el,v)=>{const lim=13,c=50,w=Math.min(50,Math.abs(v)/lim*50);el.style.left=(v<0?c-w:c)+'%';el.style.width=Math.max(.8,w)+'%'};
+  place(document.getElementById('fa'),A[1]/g2);place(document.getElementById('fb'),B[1]/g2);place(document.getElementById('fm'),avg/g2);
+  document.getElementById('fav').textContent=(A[1]/g2).toFixed(2);document.getElementById('fbv').textContent=(B[1]/g2).toFixed(2);
+  document.getElementById('fmv').textContent=(avg/g2).toFixed(3)}
+document.getElementById('eps').addEventListener('input',quantum);document.getElementById('basis').addEventListener('input',quantum);
+quantum();
+}
+</script>
+</body>
+</html>

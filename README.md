@@ -71,6 +71,18 @@ The choice of future changes what the selected sub-ensembles look like, sometime
 
 It shows that the look of a future that steers its past can come entirely from selecting histories by their endings, and that the look gets stronger when early advantages lock in. It does not show that capital, or anything else, is steered by its future, and it does not predict that any real economy reaches a machinic end state. The parameters are chosen to give a mix of endings, not fitted to data.
 
+## Interactive explorer
+
+[explorer/index.html](explorer/index.html) is a single page that runs the same model in the browser. Open the file in any browser; nothing needs installing. Switch regimes, change capture, sort the histories by how they end, and move the quantum sliders.
+
+<img src="docs/explorer-fan.png" alt="Explorer: fan of self-modifying histories sorted by ending, 39 percent reach the end state" width="820">
+
+<img src="docs/explorer-readability.png" alt="Explorer: how early the ending can be read, with capture on and off" width="820">
+
+<img src="docs/explorer-quantum.png" alt="Explorer: weak value of 42.7 and the no-signal check averaging to 0.309" width="820">
+
+The page draws 700 histories per run with its own random number generator, so its figures differ slightly from the Python results above. Run with 4,000 histories, it gives about 39% reaching the end state against 37.7% here, and the same step 145 for the capture-off curve to pass 0.8.
+
 ## Use
 
 ```
