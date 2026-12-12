@@ -14,6 +14,44 @@ Each history tracks the machinic share of capital `a` (the part invested in auto
 
 The forward dynamics never look at the end state. A test changes the end state and confirms that every history stays identical.
 
+## Architecture
+
+The `telos` package is plain Python and NumPy. `capital.py` simulates the histories for a regime and then scores them by how they end, `tsvf.py` holds the quantum two-state vector checks, `__main__.py` turns both into the command-line tables, and `plots.py` writes the README figures. The explorer page is a separate JavaScript copy of the same model that runs in the browser and never calls the Python code.
+
+```mermaid
+flowchart LR
+    U(["python -m telos<br/>summary, teleology, boxes, weak, plot"])
+    subgraph pkg["telos package: Python and NumPy"]
+        MAIN["__main__.py<br/>argparse commands"]
+        subgraph capital["capital.py"]
+            PAR["Params<br/>regime, capture, seed, histories"]
+            SIM["simulate<br/>replicator dynamics, ceiling, interruptions"]
+            HIS[("Histories<br/>a, c, k at every step")]
+            TEL["teleology and summary<br/>reached, gap, AUC, readable_at"]
+        end
+        TSVF["tsvf.py<br/>abl, three_box, weak_value,<br/>pointer, no_signal"]
+        PLOTS["plots.py<br/>fan, readability, weak<br/>needs matplotlib"]
+    end
+    TXT["Tables in the terminal<br/>JSON with teleology --json"]
+    PNG["docs/fan.png, readability.png, weak.png"]
+    TESTS["tests/test_telos.py<br/>unittest"]
+    EXP["explorer/index.html<br/>JavaScript port of the model,<br/>700 histories in the browser"]
+
+    U --> MAIN
+    MAIN -- "summary, teleology" --> PAR
+    PAR --> SIM --> HIS --> TEL --> TXT
+    MAIN -- "boxes, weak" --> TSVF --> TXT
+    MAIN -- "plot" --> PLOTS
+    PLOTS --> SIM
+    PLOTS --> TEL
+    PLOTS --> TSVF
+    PLOTS --> PNG
+    TESTS -.-> capital
+    TESTS -.-> TSVF
+    EXP -. "reimplements, shares no code" .-> capital
+    EXP -. "reimplements" .-> TSVF
+```
+
 ## Results
 
 All numbers below come from `python -m telos <command>` with the default seed and 4,000 histories.
